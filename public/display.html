@@ -11,9 +11,19 @@
     <header class="top">
       <div><div class="pill">LIVE QUIZ RESULTS</div><h1 id="title">QR Live Quiz</h1></div>
     </header>
-    <section class="card">
-      <h2>Leaderboard</h2>
-      <div id="leaderboard">Participants will appear here after joining.</div>
+    <section class="display-grid">
+      <section class="card current-question">
+        <h2>Current Question</h2>
+        <div id="questionStatus" class="pill">Waiting for quiz</div>
+        <h2 id="currentQuestion">The current question will appear here.</h2>
+        <div id="currentOptions"></div>
+        <div id="correctAnswer" class="notice success hidden"></div>
+        <div id="questionTimer" class="muted"></div>
+      </section>
+      <section class="card leaderboard-card">
+        <h2>Leaderboard</h2>
+        <div id="leaderboard">Participants will appear here after joining.</div>
+      </section>
     </section>
     <section id="winner" class="card center hidden">
       <div class="big">🏆 QUIZ WINNERS 🏆</div>

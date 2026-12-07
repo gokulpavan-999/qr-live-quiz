@@ -41,10 +41,13 @@ function save() {
 function publicQuestion() {
   const q = state.questions[state.currentQuestion];
   if (!q || state.status !== "live") return null;
+  const timerExpired = Date.now() >= state.questionStartedAt + state.questionDuration * 1000;
   return {
     id: q.id, text: q.text, options: q.options,
     duration: state.questionDuration,
-    startedAt: state.questionStartedAt
+    startedAt: state.questionStartedAt,
+    timerExpired,
+    ...(timerExpired ? { correctIndex: q.correctIndex } : {})
   };
 }
 function leaderboard() {
@@ -148,11 +151,15 @@ app.post("/api/admin/reset", (req,res) => {
 
 app.post("/api/join", (req,res) => {
   if (state.status !== "registration") return res.status(400).json({error:"Registration is closed. Please wait for the next quiz."});
-  if (state.participants.length >= MAX) return res.status(400).json({error:`The quiz is full (${MAX} participants).`});
   const name = safeText(req.body.name,40);
   const city = safeText(req.body.city,60);
   if (!name) return res.status(400).json({error:"Please enter your name."});
   if (!city) return res.status(400).json({error:"Please enter your city."});
+  // Treat the same name + city (case-insensitive, whitespace-trimmed) as one participant.
+  const normalize = value => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const existing = state.participants.find(p => normalize(p.name) === normalize(name) && normalize(p.city || "") === normalize(city));
+  if (existing) return res.json({id:existing.id,name:existing.name,city:existing.city,quizTitle:state.quizTitle,duplicate:true});
+  if (state.participants.length >= MAX) return res.status(400).json({error:`The quiz is full (${MAX} participants).`});
   const id = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2,8);
   const p = {id,name,city,score:0,correct:0,answers:{}};
   state.participants.push(p); save(); emitUpdate();
@@ -184,12 +191,17 @@ io.on("connection", socket => {
   });
 });
 
+let lastTimerExpiredQuestionId = null;
 setInterval(() => {
   if (state.status === "live" && state.currentQuestion >= 0) {
     const q = state.questions[state.currentQuestion];
-    if (q && Date.now() > state.questionStartedAt + state.questionDuration*1000) {
-      // Timer closes answers; admin still manually advances to the next question.
-      io.emit("timer-ended", {questionId:q.id});
+    if (q && Date.now() >= state.questionStartedAt + state.questionDuration*1000) {
+      // Publish the correct answer once the timer expires; admin still advances manually.
+      if (lastTimerExpiredQuestionId !== q.id) {
+        lastTimerExpiredQuestionId = q.id;
+        emitUpdate();
+        io.emit("timer-ended", {questionId:q.id});
+      }
     }
   }
 }, 1000);
