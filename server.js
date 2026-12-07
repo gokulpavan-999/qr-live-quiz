@@ -82,7 +82,13 @@ function publicQuestion() {
 }
 function leaderboard() {
   return [...state.participants]
-    .map(p => ({ id: p.id, name: p.name, score: p.score, correct: p.correct }))
+    .map(p => ({
+      id: p.id,
+      name: p.name,
+      city: p.city || "",
+      score: p.score,
+      correct: p.correct
+    }))
     .sort((a,b) => b.score - a.score || b.correct - a.correct || a.name.localeCompare(b.name));
 }
 function snapshot() {
@@ -180,9 +186,14 @@ app.delete("/api/admin/questions/:id", (req,res) => {
   state.currentQuestion = -1; save(); emitUpdate(); res.json({ok:true});
 });
 app.post("/api/admin/start", (req,res) => {
+  if (state.status !== "registration") return res.status(400).json({error:"The quiz has already started. Use Publish Next Question to continue."});
   if (!state.questions.length) return res.status(400).json({error:"Add at least one question first."});
-  state.status = "live"; state.currentQuestion = -1; state.questionStartedAt = null;
-  save(); emitUpdate(); res.json({ok:true});
+  state.status = "live";
+  state.currentQuestion = 0;
+  state.questionStartedAt = Date.now();
+  save();
+  emitUpdate();
+  res.json({ok:true, currentQuestion:1});
 });
 app.post("/api/admin/next", (req,res) => {
   if (state.status !== "live") return res.status(400).json({error:"Start the quiz first."});
