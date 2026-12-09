@@ -11,14 +11,18 @@ function render(state) {
   if (state.status === "finished") {
     $("questionStatus").textContent = "Quiz finished";
     $("currentQuestion").textContent = "Quiz completed!";
+    $("displayQuestionImage").removeAttribute("src"); $("displayQuestionImage").classList.add("hidden");
     $("currentOptions").innerHTML = ""; $("correctAnswer").classList.add("hidden"); $("questionTimer").textContent = "";
   } else if (!q) {
     $("questionStatus").textContent = state.status === "registration" ? "Registration open" : "Waiting";
     $("currentQuestion").textContent = "Waiting for the admin to publish the first question…";
+    $("displayQuestionImage").removeAttribute("src"); $("displayQuestionImage").classList.add("hidden");
     $("currentOptions").innerHTML = ""; $("correctAnswer").classList.add("hidden"); $("questionTimer").textContent = "";
   } else {
     $("questionStatus").textContent = `Question ${state.currentQuestion + 1}`;
     $("currentQuestion").textContent = q.text;
+    if(q.image){$("displayQuestionImage").src=q.image;$("displayQuestionImage").classList.remove("hidden");}
+    else{$("displayQuestionImage").removeAttribute("src");$("displayQuestionImage").classList.add("hidden");}
     $("currentOptions").innerHTML = q.options.map((option, i) => `<div class="option ${q.timerExpired && i === q.correctIndex ? "correct" : ""}">${String.fromCharCode(65+i)}. ${esc(option)}</div>`).join("");
     if (q.timerExpired && Number.isInteger(q.correctIndex)) {
       $("correctAnswer").textContent = `Correct answer: ${String.fromCharCode(65+q.correctIndex)}. ${q.options[q.correctIndex]}`;

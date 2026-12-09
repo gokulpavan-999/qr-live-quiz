@@ -73,10 +73,14 @@ function publicQuestion() {
   if (!q || state.status !== "live") return null;
   const timerExpired = Date.now() >= state.questionStartedAt + state.questionDuration * 1000;
   return {
-    id: q.id, text: q.text, options: q.options,
+    id: q.id,
+    text: q.text,
+    options: q.options,
+    image: q.image || null,
     duration: state.questionDuration,
     startedAt: state.questionStartedAt,
     timerExpired,
+    // Never send the correct answer until the question timer has expired.
     ...(timerExpired ? { correctIndex: q.correctIndex } : {})
   };
 }
@@ -113,6 +117,16 @@ function safeText(v, max=180) {
   return typeof v === "string" ? v.trim().slice(0,max) : "";
 }
 
+// Accept only PNG, JPEG or WEBP data URLs, with a 1.5 MB decoded limit.
+function safeImage(v) {
+  if (v === undefined || v === null || v === "") return null;
+  if (typeof v !== "string") return undefined;
+  const match = v.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) return undefined;
+  if (Buffer.byteLength(match[2], "base64") > 1.5 * 1024 * 1024) return undefined;
+  return v;
+}
+
 app.get("/", (req,res) => {
   if (isAdmin(req)) return res.sendFile(path.join(__dirname, "public", "admin.html"));
   return res.sendFile(path.join(__dirname, "public", "login.html"));
@@ -147,7 +161,10 @@ app.get("/api/qr", requireAdmin, async (req,res) => {
 });
 
 app.get("/api/admin/questions", (req,res) => {
-  res.json(state.questions.map(q=>({id:q.id,text:q.text,options:q.options,correctIndex:q.correctIndex})));
+  res.json(state.questions.map(q=>({
+    id:q.id, text:q.text, options:q.options,
+    correctIndex:q.correctIndex, image:q.image || null
+  })));
 });
 app.post("/api/admin/settings", (req,res) => {
   if (req.body.title !== undefined) state.quizTitle = safeText(req.body.title,80) || "Live Quiz";
@@ -163,10 +180,12 @@ app.post("/api/admin/questions", (req,res) => {
   const text = safeText(req.body.text,300);
   const options = Array.isArray(req.body.options) ? req.body.options.map(x=>safeText(x,120)) : [];
   const correctIndex = Number(req.body.correctIndex);
+  const image = safeImage(req.body.image);
   if (!text || options.length !== 4 || options.some(x=>!x) || !Number.isInteger(correctIndex) || correctIndex<0 || correctIndex>3)
     return res.status(400).json({error:"Enter a question, all four options, and one correct answer."});
+  if (image === undefined) return res.status(400).json({error:"Use a PNG, JPG or WEBP image smaller than 1.5 MB."});
   const id = "q_" + Date.now() + "_" + Math.random().toString(36).slice(2,7);
-  state.questions.push({id,text,options,correctIndex});
+  state.questions.push({id,text,options,correctIndex,image});
   save(); emitUpdate(); res.json({ok:true});
 });
 app.put("/api/admin/questions/:id", (req,res) => {
@@ -178,7 +197,15 @@ app.put("/api/admin/questions/:id", (req,res) => {
   const correctIndex = Number(req.body.correctIndex);
   if (!text || options.length !== 4 || options.some(x=>!x) || !Number.isInteger(correctIndex) || correctIndex<0 || correctIndex>3)
     return res.status(400).json({error:"Enter a question, all four options, and one correct answer."});
-  Object.assign(q,{text,options,correctIndex}); save(); emitUpdate(); res.json({ok:true});
+
+  // Omitted image keeps the existing image; null or "" removes it.
+  let image = q.image || null;
+  if (Object.prototype.hasOwnProperty.call(req.body, "image")) {
+    image = safeImage(req.body.image);
+    if (image === undefined) return res.status(400).json({error:"Use a PNG, JPG or WEBP image smaller than 1.5 MB."});
+  }
+  Object.assign(q,{text,options,correctIndex,image});
+  save(); emitUpdate(); res.json({ok:true});
 });
 app.delete("/api/admin/questions/:id", (req,res) => {
   if (state.status !== "registration") return res.status(400).json({error:"Questions can only be deleted before the quiz starts."});

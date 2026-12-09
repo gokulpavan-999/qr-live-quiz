@@ -38,6 +38,12 @@
     </div>
     <section class="panel" id="question-editor"><div class="panel-heading"><div><span class="eyebrow">BUILD YOUR QUIZ</span><h2>Add a question</h2></div><span class="heading-icon">✎</span></div>
       <label for="qText">Question text</label><input id="qText" placeholder="Type your question here…">
+      <label for="questionImageInput">Question image <span class="field-hint">(optional · PNG/JPG/WEBP · max 1.5 MB)</span></label>
+      <input id="questionImageInput" type="file" accept="image/png,image/jpeg,image/webp">
+      <div id="questionImagePreviewWrap" class="image-preview-wrap hidden">
+        <img id="questionImagePreview" class="admin-question-image" alt="Question image preview">
+        <button type="button" class="button button-outline" id="removeQuestionImage">Remove image</button>
+      </div>
       <div class="option-input-grid"><div><label for="o0">Option A</label><input id="o0" placeholder="Enter option A"></div><div><label for="o1">Option B</label><input id="o1" placeholder="Enter option B"></div><div><label for="o2">Option C</label><input id="o2" placeholder="Enter option C"></div><div><label for="o3">Option D</label><input id="o3" placeholder="Enter option D"></div></div>
       <div class="editor-footer"><div class="correct-select"><label for="correct">Correct answer</label><select id="correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></div><div class="button-row"><button class="button button-primary" id="addQuestion">＋ Add question</button><button class="button button-outline hidden" id="cancelEdit">Cancel edit</button></div></div><p class="helper-text" id="editHint"></p>
     </section>
