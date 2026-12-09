@@ -5,7 +5,7 @@ function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
 }
 function render(state) {
-  $("title").textContent = state.quizTitle || "QR Live Quiz";
+  $("title").textContent = state.quizTitle || "Live Sai Quiz";
   const q = state.question;
   clearInterval(timerHandle);
   if (state.status === "finished") {

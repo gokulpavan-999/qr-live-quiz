@@ -50,7 +50,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 const freshState = () => ({
   status: "registration",
-  quizTitle: "Live Quiz",
+  quizTitle: "Live Sai Quiz",
   questions: [],
   participants: [],
   currentQuestion: -1,
@@ -66,7 +66,11 @@ try {
   console.error("Could not read data.json; starting with a fresh quiz.", e.message);
 }
 function save() {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(state, null, 2));
+  const dir = path.dirname(DATA_FILE);
+  fs.mkdirSync(dir, { recursive: true });
+  const tempFile = `${DATA_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify(state, null, 2), { mode: 0o600 });
+  fs.renameSync(tempFile, DATA_FILE);
 }
 function publicQuestion() {
   const q = state.questions[state.currentQuestion];
@@ -167,7 +171,7 @@ app.get("/api/admin/questions", (req,res) => {
   })));
 });
 app.post("/api/admin/settings", (req,res) => {
-  if (req.body.title !== undefined) state.quizTitle = safeText(req.body.title,80) || "Live Quiz";
+  if (req.body.title !== undefined) state.quizTitle = safeText(req.body.title,80) || "Live Sai Quiz";
   if (req.body.duration !== undefined) {
     const d = Number(req.body.duration);
     if (!Number.isInteger(d) || d < 5 || d > 300) return res.status(400).json({error:"Timer must be 5–300 seconds."});
@@ -258,7 +262,7 @@ app.post("/api/answer", (req,res) => {
   if (state.status !== "live" || state.currentQuestion < 0) return res.status(400).json({error:"The next question is not open yet."});
   const q = state.questions[state.currentQuestion];
   if (p.answers[q.id]) return res.status(400).json({error:"You have already submitted an answer for this question."});
-  if (Date.now() > state.questionStartedAt + state.questionDuration*1000) return res.status(400).json({error:"Time is up. Wait for the next question."});
+  if (Date.now() >= state.questionStartedAt + state.questionDuration*1000) return res.status(400).json({error:"Time is up. Wait for the next question."});
   const n = Number(choice);
   if (!Number.isInteger(n) || n<0 || n>3) return res.status(400).json({error:"Select one answer."});
   const correct = n === q.correctIndex;
@@ -292,5 +296,5 @@ setInterval(() => {
 }, 1000);
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`QR Live Quiz running at http://localhost:${PORT}`);
+  console.log(`Live Sai Quiz running at http://localhost:${PORT}`);
 });

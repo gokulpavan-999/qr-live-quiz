@@ -5,7 +5,6 @@ const socket=io();
 
 async function getState(){
   const s=await (await fetch("/api/state")).json();
-  $("title").textContent=s.quizTitle;
   return s;
 }
 function setAnswerControlsDisabled(disabled){
@@ -39,7 +38,6 @@ $("joinBtn").onclick=async()=>{
   }catch(e){$("joinMsg").textContent=e.message;$("joinMsg").className="notice error";}
 };
 function renderState(s){
-  if($("title"))$("title").textContent=s.quizTitle;
   if(!participant)return;
   if(s.status==="finished"){
     $("question").textContent="Quiz finished! Check the main display for winners.";
